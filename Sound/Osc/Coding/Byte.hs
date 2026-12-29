@@ -3,10 +3,10 @@ Plain forms are big-endian, little-endian forms have @_le@ suffix.
 -}
 module Sound.Osc.Coding.Byte where
 
-import Data.Bits {- base -}
-import Data.Int {- base -}
-import Data.Word {- base -}
-import System.IO {- base -}
+import qualified Data.Bits {- base -}
+import qualified Data.Int {- base -}
+import qualified Data.Word {- base -}
+import qualified System.IO {- base -}
 
 import qualified GHC.ByteOrder {- base -}
 
@@ -26,15 +26,18 @@ import qualified Sound.Osc.Coding.Convert as Convert {- hosc -}
 -- * Encode
 
 -- | Type specialised 'Binary.encode' (big-endian).
-encode_int8 :: Int8 -> ByteString.Lazy.ByteString
+encode_int8 :: Data.Int.Int8 -> ByteString.Lazy.ByteString
 encode_int8 = Binary.encode
 
 {- | Type specialised 'Binary.encode' (big-endian).
 
->>> encode_int16 0x0102 == ByteString.Lazy.pack [0x01,0x02]
-True
+>>> encode_int16 0x0102
+"\SOH\STX"
+
+>>> ByteString.Lazy.pack [0x01,0x02]
+"\SOH\STX"
 -}
-encode_int16 :: Int16 -> ByteString.Lazy.ByteString
+encode_int16 :: Data.Int.Int16 -> ByteString.Lazy.ByteString
 encode_int16 = Binary.encode
 
 {- | Little-endian.
@@ -42,15 +45,15 @@ encode_int16 = Binary.encode
 >>> encode_int16_le 0x0102 == ByteString.Lazy.pack [0x02,0x01]
 True
 -}
-encode_int16_le :: Int16 -> ByteString.Lazy.ByteString
+encode_int16_le :: Data.Int.Int16 -> ByteString.Lazy.ByteString
 encode_int16_le = Binary.Put.runPut . Binary.Put.putInt16le
 
 -- | Encode a signed 64-bit integer (big-endian).
-encode_int64 :: Int64 -> ByteString.Lazy.ByteString
+encode_int64 :: Data.Int.Int64 -> ByteString.Lazy.ByteString
 encode_int64 = Binary.encode
 
 -- | Type specialised 'Binary.encode' (big-endian).
-encode_word8 :: Word8 -> ByteString.Lazy.ByteString
+encode_word8 :: Data.Word.Word8 -> ByteString.Lazy.ByteString
 encode_word8 = Binary.encode
 
 {- | Type specialised 'Binary.encode' (big-endian).
@@ -58,7 +61,7 @@ encode_word8 = Binary.encode
 >>> encode_word16 0x0102 == ByteString.Lazy.pack [0x01,0x02]
 True
 -}
-encode_word16 :: Word16 -> ByteString.Lazy.ByteString
+encode_word16 :: Data.Word.Word16 -> ByteString.Lazy.ByteString
 encode_word16 = Binary.encode
 
 {- | Little-endian.
@@ -66,19 +69,19 @@ encode_word16 = Binary.encode
 >>> encode_word16_le 0x0102 == ByteString.Lazy.pack [0x02,0x01]
 True
 -}
-encode_word16_le :: Word16 -> ByteString.Lazy.ByteString
+encode_word16_le :: Data.Word.Word16 -> ByteString.Lazy.ByteString
 encode_word16_le = Binary.Put.runPut . Binary.Put.putWord16le
 
 -- | Type specialised 'Binary.encode'.
-encode_word32 :: Word32 -> ByteString.Lazy.ByteString
+encode_word32 :: Data.Word.Word32 -> ByteString.Lazy.ByteString
 encode_word32 = Binary.encode
 
 -- | Little-endian variant of 'encode_word32'.
-encode_word32_le :: Word32 -> ByteString.Lazy.ByteString
+encode_word32_le :: Data.Word.Word32 -> ByteString.Lazy.ByteString
 encode_word32_le = Binary.Put.runPut . Binary.Put.putWord32le
 
 -- | Encode an unsigned 64-bit integer.
-encode_word64 :: Word64 -> ByteString.Lazy.ByteString
+encode_word64 :: Data.Word.Word64 -> ByteString.Lazy.ByteString
 encode_word64 = Binary.encode
 
 -- * Encode/Int
@@ -174,31 +177,31 @@ encode_ascii = ByteString.Lazy.pack . ByteString.unpack
 -- * Decode
 
 -- | Type specialised 'Binary.decode'.
-decode_word16 :: ByteString.Lazy.ByteString -> Word16
+decode_word16 :: ByteString.Lazy.ByteString -> Data.Word.Word16
 decode_word16 = Binary.decode
 
 -- | Little-endian variant of 'decode_word16'.
-decode_word16_le :: ByteString.Lazy.ByteString -> Word16
+decode_word16_le :: ByteString.Lazy.ByteString -> Data.Word.Word16
 decode_word16_le = Binary.Get.runGet Binary.Get.getWord16le
 
 -- | Type specialised 'Binary.decode'.
-decode_int16 :: ByteString.Lazy.ByteString -> Int16
+decode_int16 :: ByteString.Lazy.ByteString -> Data.Int.Int16
 decode_int16 = Binary.decode
 
 -- | Type specialised 'Binary.decode'.
-decode_word32 :: ByteString.Lazy.ByteString -> Word32
+decode_word32 :: ByteString.Lazy.ByteString -> Data.Word.Word32
 decode_word32 = Binary.decode
 
 -- | Little-endian variant of 'decode_word32'.
-decode_word32_le :: ByteString.Lazy.ByteString -> Word32
+decode_word32_le :: ByteString.Lazy.ByteString -> Data.Word.Word32
 decode_word32_le = Binary.Get.runGet Binary.Get.getWord32le
 
 -- | Type specialised 'Binary.decode'.
-decode_int64 :: ByteString.Lazy.ByteString -> Int64
+decode_int64 :: ByteString.Lazy.ByteString -> Data.Int.Int64
 decode_int64 = Binary.decode
 
 -- | Type specialised 'Binary.decode'.
-decode_word64 :: ByteString.Lazy.ByteString -> Word64
+decode_word64 :: ByteString.Lazy.ByteString -> Data.Word.Word64
 decode_word64 = Binary.decode
 
 -- * Decode/Int
@@ -287,73 +290,73 @@ decode_ascii = ByteString.Char8.pack . ByteString.Lazy.Char8.unpack
 -- * IO
 
 -- | Read /n/ bytes from /h/ and run /f/.
-read_decode :: (ByteString.Lazy.ByteString -> t) -> Int -> Handle -> IO t
+read_decode :: (ByteString.Lazy.ByteString -> t) -> Int -> System.IO.Handle -> IO t
 read_decode f n = fmap f . flip ByteString.Lazy.hGet n
 
 -- | Type-specialised reader for 'Binary.decode'.
-read_word32 :: Handle -> IO Word32
+read_word32 :: System.IO.Handle -> IO Data.Word.Word32
 read_word32 = read_decode Binary.decode 4
 
 -- | 'read_decode' of 'decode_word32_le'.
-read_word32_le :: Handle -> IO Word32
+read_word32_le :: System.IO.Handle -> IO Data.Word.Word32
 read_word32_le = read_decode decode_word32_le 4
 
 -- | 'ByteString.Lazy.hPut' of 'encode_word32'.
-write_word32 :: Handle -> Word32 -> IO ()
+write_word32 :: System.IO.Handle -> Data.Word.Word32 -> IO ()
 write_word32 h = ByteString.Lazy.hPut h . encode_word32
 
 -- | 'ByteString.Lazy.hPut' of 'encode_word32_le'.
-write_word32_le :: Handle -> Word32 -> IO ()
+write_word32_le :: System.IO.Handle -> Data.Word.Word32 -> IO ()
 write_word32_le h = ByteString.Lazy.hPut h . encode_word32_le
 
 -- * Io/Int
 
 -- | 'decode_i8' of 'ByteString.Lazy.hGet'.
-read_i8 :: Handle -> IO Int
+read_i8 :: System.IO.Handle -> IO Int
 read_i8 = read_decode decode_i8 1
 
 -- | 'decode_i16' of 'ByteString.Lazy.hGet'.
-read_i16 :: Handle -> IO Int
+read_i16 :: System.IO.Handle -> IO Int
 read_i16 = read_decode decode_i16 2
 
 -- | 'decode_i32' of 'ByteString.Lazy.hGet'.
-read_i32 :: Handle -> IO Int
+read_i32 :: System.IO.Handle -> IO Int
 read_i32 = read_decode decode_i32 4
 
 -- | 'decode_i32_le' of 'ByteString.Lazy.hGet'.
-read_i32_le :: Handle -> IO Int
+read_i32_le :: System.IO.Handle -> IO Int
 read_i32_le = read_decode decode_i32_le 4
 
 -- | 'decode_u32' of 'ByteString.Lazy.hGet'.
-read_u32 :: Handle -> IO Int
+read_u32 :: System.IO.Handle -> IO Int
 read_u32 = read_decode decode_u32 4
 
 -- | 'decode_u32_le' of 'ByteString.Lazy.hGet'.
-read_u32_le :: Handle -> IO Int
+read_u32_le :: System.IO.Handle -> IO Int
 read_u32_le = read_decode decode_u32_le 4
 
 -- | 'ByteString.Lazy.hPut' of 'encode_u32'.
-write_u32 :: Handle -> Int -> IO ()
+write_u32 :: System.IO.Handle -> Int -> IO ()
 write_u32 h = ByteString.Lazy.hPut h . encode_u32
 
 -- | 'ByteString.Lazy.hPut' of 'encode_u32_le'.
-write_u32_le :: Handle -> Int -> IO ()
+write_u32_le :: System.IO.Handle -> Int -> IO ()
 write_u32_le h = ByteString.Lazy.hPut h . encode_u32_le
 
 -- * Io/Float
 
 -- | 'decode_f32' of 'ByteString.Lazy.hGet'.
-read_f32 :: Handle -> IO Float
+read_f32 :: System.IO.Handle -> IO Float
 read_f32 = read_decode decode_f32 4
 
 -- | 'decode_f32_le' of 'ByteString.Lazy.hGet'.
-read_f32_le :: Handle -> IO Float
+read_f32_le :: System.IO.Handle -> IO Float
 read_f32_le = read_decode decode_f32_le 4
 
 -- * Io/Ascii
 
 -- | Read u8 length prefixed Ascii string (pascal string).
-read_pstr :: Handle -> IO ByteString.Char8.ByteString
+read_pstr :: System.IO.Handle -> IO ByteString.Char8.ByteString
 read_pstr h = do
   n <- fmap decode_u8 (ByteString.Lazy.hGet h 1)
   fmap decode_ascii (ByteString.Lazy.hGet h n)
@@ -385,9 +388,9 @@ bundleHeader = ByteString.Lazy.Char8.fromChunks [bundleHeader_strict]
 >>> map align [512::Int .. 519]
 [0,3,2,1,0,3,2,1]
 -}
-align :: (Num i, Bits i) => i -> i
+align :: (Num i, Data.Bits.Bits i) => i -> i
 {-# INLINE align #-}
-align n = ((n + 3) .&. complement 3) - n
+align n = ((n + 3) Data.Bits..&. Data.Bits.complement 3) - n
 
 -- * ByteString
 

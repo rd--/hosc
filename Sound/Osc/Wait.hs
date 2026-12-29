@@ -1,8 +1,6 @@
 -- | Waiting (for replies).
 module Sound.Osc.Wait where
 
--- * Wait
-
 -- | Repeat action until predicate /f/ is 'True' when applied to result.
 untilPredicate :: Monad m => (a -> Bool) -> m a -> m a
 untilPredicate f act =

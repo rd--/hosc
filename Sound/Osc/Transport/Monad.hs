@@ -1,12 +1,12 @@
 -- | Monad class implementing an Open Sound Control transport.
 module Sound.Osc.Transport.Monad where
 
-import Control.Monad {- base -}
-import Control.Monad.IO.Class {- base -}
-import Data.List {- base -}
-import Data.Maybe {- base -}
+import qualified Control.Monad {- base -}
+import qualified Control.Monad.IO.Class {- base -}
+import qualified Data.List {- base -}
+import qualified Data.Maybe {- base -}
 
-import qualified Control.Monad.Trans.Reader as R {- transformers -}
+import qualified Control.Monad.Trans.Reader {- transformers -}
 
 import qualified Sound.Osc.Datum as Datum {- hosc -}
 import qualified Sound.Osc.Packet as Packet {- hosc -}
@@ -27,32 +27,32 @@ class Monad m => RecvOsc m where
 class (SendOsc m, RecvOsc m) => DuplexOsc m
 
 -- | 'Transport' is 'DuplexOsc' with a 'MonadIO' constraint.
-class (DuplexOsc m, MonadIO m) => Transport m
+class (DuplexOsc m, Control.Monad.IO.Class.MonadIO m) => Transport m
 
 -- | 'SendOsc' over 'ReaderT'.
-instance (Fd.Transport t, MonadIO io) => SendOsc (R.ReaderT t io) where
-  sendPacket p = R.ReaderT (liftIO . flip Fd.sendPacket p)
+instance (Fd.Transport t, Control.Monad.IO.Class.MonadIO io) => SendOsc (Control.Monad.Trans.Reader.ReaderT t io) where
+  sendPacket p = Control.Monad.Trans.Reader.ReaderT (Control.Monad.IO.Class.liftIO . flip Fd.sendPacket p)
 
 -- | 'RecvOsc' over 'ReaderT'.
-instance (Fd.Transport t, MonadIO io) => RecvOsc (R.ReaderT t io) where
-  recvPacket = R.ReaderT (liftIO . Fd.recvPacket)
+instance (Fd.Transport t, Control.Monad.IO.Class.MonadIO io) => RecvOsc (Control.Monad.Trans.Reader.ReaderT t io) where
+  recvPacket = Control.Monad.Trans.Reader.ReaderT (Control.Monad.IO.Class.liftIO . Fd.recvPacket)
 
 -- | 'DuplexOsc' over 'ReaderT'.
-instance (Fd.Transport t, MonadIO io) => DuplexOsc (R.ReaderT t io)
+instance (Fd.Transport t, Control.Monad.IO.Class.MonadIO io) => DuplexOsc (Control.Monad.Trans.Reader.ReaderT t io)
 
 -- | 'Transport' over 'ReaderT'.
-instance (Fd.Transport t, MonadIO io) => Transport (R.ReaderT t io)
+instance (Fd.Transport t, Control.Monad.IO.Class.MonadIO io) => Transport (Control.Monad.Trans.Reader.ReaderT t io)
 
 -- | Transport connection.
-type Connection t a = R.ReaderT t IO a
+type Connection t a = Control.Monad.Trans.Reader.ReaderT t IO a
 
 -- | Bracket Open Sound Control communication.
 withTransport :: Fd.Transport t => IO t -> Connection t r -> IO r
-withTransport u = Fd.withTransport u . R.runReaderT
+withTransport u = Fd.withTransport u . Control.Monad.Trans.Reader.runReaderT
 
 -- | 'void' of 'withTransport'.
 withTransport_ :: Fd.Transport t => IO t -> Connection t r -> IO ()
-withTransport_ u = void . withTransport u
+withTransport_ u = Control.Monad.void . withTransport u
 
 -- * Send
 
@@ -76,7 +76,7 @@ recvMessage = fmap Packet.packet_to_message recvPacket
 
 -- | Erroring variant.
 recvMessage_err :: RecvOsc m => m Packet.Message
-recvMessage_err = fmap (fromMaybe (error "recvMessage")) recvMessage
+recvMessage_err = fmap (Data.Maybe.fromMaybe (error "recvMessage")) recvMessage
 
 -- | Variant of 'recvPacket' that runs 'packetMessages'.
 recvMessages :: (RecvOsc m) => m [Packet.Message]
@@ -118,8 +118,8 @@ waitAddress s =
 waitReply :: RecvOsc m => Packet.Address_Pattern -> m Packet.Message
 waitReply s =
   let f =
-        fromMaybe (error "waitReply: message not located?")
-          . find (Packet.message_has_address s)
+        Data.Maybe.fromMaybe (error "waitReply: message not located?")
+          . Data.List.find (Packet.message_has_address s)
           . Packet.packetMessages
   in fmap f (waitAddress s)
 

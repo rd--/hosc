@@ -3,13 +3,13 @@
 -}
 module Sound.Osc.Time where
 
-import Data.Word {- base -}
+import qualified Data.Word {- base -}
 
-import qualified Data.Time as Time {- time -}
-import qualified Data.Time.Clock as Clock {- time -}
-import qualified Data.Time.Clock.POSIX as Clock.Posix {- time -}
+import qualified Data.Time {- time -}
+import qualified Data.Time.Clock {- time -}
+import qualified Data.Time.Clock.POSIX {- time -}
 
-import Sound.Osc.Coding.Convert {- hosc -}
+import qualified Sound.Osc.Coding.Convert as Convert {- hosc -}
 
 -- * Temporal types
 
@@ -17,7 +17,7 @@ import Sound.Osc.Coding.Convert {- hosc -}
   The Ntp epoch is January 1, 1900.
   Ntp v4 also includes a 128-bit format, which is not used by Osc.
 -}
-type Ntp64 = Word64
+type Ntp64 = Data.Word.Word64
 
 -- | @Ntp@ time in real-valued (fractional) form.
 type NtpReal = Double
@@ -45,7 +45,7 @@ ntpr_to_ntpi t = round (t * (2 ^ (32 :: Int)))
 0.0
 -}
 ntpi_to_ntpr :: Ntp64 -> NtpReal
-ntpi_to_ntpr t = word64_to_double t / 2 ^ (32 :: Int)
+ntpi_to_ntpr t = Convert.word64_to_double t / 2 ^ (32 :: Int)
 
 {- | Difference (in seconds) between /Ntp/ and /Posix/ epochs.
 
@@ -74,34 +74,34 @@ ntpr_to_posix = (+) (negate ntp_posix_epoch_diff)
 ntpi_to_posix :: Ntp64 -> PosixReal
 ntpi_to_posix = ntpr_to_posix . ntpi_to_ntpr
 
--- | Convert 'Time' to 'Clock.Posix.POSIXTime'.
-ntpr_to_posixtime :: NtpReal -> Clock.Posix.POSIXTime
+-- | Convert 'Time' to 'POSIXTime'.
+ntpr_to_posixtime :: NtpReal -> Data.Time.Clock.POSIX.POSIXTime
 ntpr_to_posixtime = realToFrac . ntpr_to_posix
 
--- | Convert 'Clock.Posix.POSIXTime' to 'Time'.
-posixtime_to_ntpr :: Clock.Posix.POSIXTime -> NtpReal
+-- | Convert 'POSIXTime' to 'Time'.
+posixtime_to_ntpr :: Data.Time.Clock.POSIX.POSIXTime -> NtpReal
 posixtime_to_ntpr = posix_to_ntpr . realToFrac
 
 -- * 'Data.Time' inter-operation.
 
 -- | The time at 1970-01-01:00:00:00 which is the Unix/Posix epoch.
-posix_epoch :: Time.UTCTime
+posix_epoch :: Data.Time.UTCTime
 posix_epoch =
-  let d = Time.fromGregorian 1970 1 1
-      s = fromInteger 0 -- Time.secondsToDiffTime
-  in Time.UTCTime d s
+  let d = Data.Time.fromGregorian 1970 1 1
+      s = fromInteger 0 -- Data.Time.secondsToDiffTime
+  in Data.Time.UTCTime d s
 
--- | Convert 'Time.UTCTime' to @Unix/Posix@.
-utc_to_posix :: Fractional n => Time.UTCTime -> n
-utc_to_posix t = realToFrac (Time.diffUTCTime t posix_epoch)
+-- | Convert 'Data.Time.UTCTime' to @Unix/Posix@.
+utc_to_posix :: Fractional n => Data.Time.UTCTime -> n
+utc_to_posix t = realToFrac (Data.Time.diffUTCTime t posix_epoch)
 
 -- * Clock operations
 
--- | utc_to_posix of Clock.getCurrentTime.
+-- | utc_to_posix of getCurrentTime
 getCurrentTimeAsPosix :: IO PosixReal
-getCurrentTimeAsPosix = fmap utc_to_posix Clock.getCurrentTime
+getCurrentTimeAsPosix = fmap utc_to_posix Data.Time.Clock.getCurrentTime
 
-{- | realToFrac of Clock.Posix.getPOSIXTime
+{- | realToFrac of getPOSIXTime
 
 > get_ct = getCurrentTimeAsPosix
 > get_pt = getPosixTimeAsPosix
@@ -109,8 +109,8 @@ getCurrentTimeAsPosix = fmap utc_to_posix Clock.getCurrentTime
 > print (pt - ct,pt - ct < 1e-5)
 -}
 getPosixTimeAsPosix :: IO PosixReal
-getPosixTimeAsPosix = fmap realToFrac Clock.Posix.getPOSIXTime
+getPosixTimeAsPosix = fmap realToFrac Data.Time.Clock.POSIX.getPOSIXTime
 
 -- | Read current real-valued @Ntp@ timestamp.
 currentTime :: IO NtpReal
-currentTime = fmap posixtime_to_ntpr Clock.Posix.getPOSIXTime
+currentTime = fmap posixtime_to_ntpr Data.Time.Clock.POSIX.getPOSIXTime

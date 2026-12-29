@@ -1,9 +1,9 @@
 -- | An abstract transport layer with implementations for @Udp@ and @Tcp@ transport.
 module Sound.Osc.Transport.Fd where
 
-import Control.Exception {- base -}
-import Data.List {- base -}
-import Data.Maybe {- base -}
+import qualified Control.Exception {- base -}
+import qualified Data.List {- base -}
+import qualified Data.Maybe {- base -}
 
 import Sound.Osc.Datum {- hosc -}
 import Sound.Osc.Packet {- hosc -}
@@ -17,7 +17,7 @@ class Transport t where
   -- | Receive and decode an Osc packet.
   recvPacket :: t -> IO (PacketOf Message)
 
-  -- | Receive and either decode an Osc packet.
+  -- | Receive and maybe decode an Osc packet.
   recvPacketOr :: t -> IO (Either String Packet)
 
   -- | Close an existing connection.
@@ -25,7 +25,7 @@ class Transport t where
 
 -- | Bracket Osc communication.
 withTransport :: Transport t => IO t -> (t -> IO a) -> IO a
-withTransport u = bracket u close
+withTransport u = Control.Exception.bracket u close
 
 -- * Send
 
@@ -49,7 +49,7 @@ recvMessage = fmap packet_to_message . recvPacket
 
 -- | Erroring variant.
 recvMessage_err :: (Transport t) => t -> IO Message
-recvMessage_err = fmap (fromMaybe (error "recvMessage")) . recvMessage
+recvMessage_err = fmap (Data.Maybe.fromMaybe (error "recvMessage")) . recvMessage
 
 -- | Variant of 'recvPacket' that runs 'packetMessages'.
 recvMessages :: (Transport t) => t -> IO [Message]
@@ -91,8 +91,8 @@ waitAddress t s =
 waitReply :: Transport t => t -> Address_Pattern -> IO Message
 waitReply t s =
   let f =
-        fromMaybe (error "waitReply: message not located?")
-          . find (message_has_address s)
+        Data.Maybe.fromMaybe (error "waitReply: message not located?")
+          . Data.List.find (message_has_address s)
           . packetMessages
   in fmap f (waitAddress t s)
 

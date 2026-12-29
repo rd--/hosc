@@ -1,10 +1,10 @@
 -- | Osc over Tcp implementation.
 module Sound.Osc.Transport.Fd.Tcp where
 
-import qualified Control.Exception as Exception {- base -}
+import qualified Control.Exception {- base -}
+import qualified System.IO {- base -}
+
 import qualified Data.ByteString.Lazy as ByteString.Lazy {- bytestring -}
-import qualified Network.Socket as Socket {- network -}
-import qualified System.IO as Io {- base -}
 
 import qualified Sound.Osc.Coding.Byte as Byte {- hosc -}
 import qualified Sound.Osc.Coding.Convert as Convert {- hosc -}
@@ -12,16 +12,17 @@ import qualified Sound.Osc.Coding.Decode.Binary as Decode.Binary {- hosc -}
 import qualified Sound.Osc.Coding.Encode.Builder as Encode.Builder {- hosc -}
 import qualified Sound.Osc.Packet as Packet {- hosc -}
 import qualified Sound.Osc.Transport.Fd as Fd {- hosc -}
+import qualified Sound.Osc.Transport.Network as Network {- hosc -}
 
 -- | The Tcp transport handle data type.
-newtype Tcp = Tcp {tcpHandle :: Io.Handle}
+newtype Tcp = Tcp {tcpHandle :: System.IO.Handle}
 
 -- | Send data over Tcp.
 tcp_send_data :: Tcp -> ByteString.Lazy.ByteString -> IO ()
 tcp_send_data (Tcp fd) d = do
   let n = Convert.int64_to_word32 (ByteString.Lazy.length d)
   ByteString.Lazy.hPut fd (ByteString.Lazy.append (Byte.encode_word32 n) d)
-  Io.hFlush fd
+  System.IO.hFlush fd
 
 -- | Send packet over Tcp.
 tcp_send_packet :: Tcp -> Packet.PacketOf Packet.Message -> IO ()
@@ -42,7 +43,7 @@ tcp_recv_packet_or (Tcp fd) = do
 
 -- | Close Tcp.
 tcp_close :: Tcp -> IO ()
-tcp_close = Io.hClose . tcpHandle
+tcp_close = System.IO.hClose . tcpHandle
 
 -- | 'Tcp' is an instance of 'Transport'.
 instance Fd.Transport Tcp where
@@ -53,25 +54,7 @@ instance Fd.Transport Tcp where
 
 -- | Bracket Tcp communication.
 with_tcp :: IO Tcp -> (Tcp -> IO t) -> IO t
-with_tcp u = Exception.bracket u tcp_close
-
--- | Create and initialise Tcp socket.
-tcp_socket :: (Socket.Socket -> Socket.SockAddr -> IO ()) -> Maybe String -> Int -> IO Socket.Socket
-tcp_socket f host port = do
-  fd <- Socket.socket Socket.AF_INET Socket.Stream 0
-  let hints = Socket.defaultHints {Socket.addrFamily = Socket.AF_INET} -- localhost=ipv4
-  i : _ <- Socket.getAddrInfo (Just hints) host (Just (show port))
-  let sa = Socket.addrAddress i
-  _ <- f fd sa
-  return fd
-
--- | Convert 'Socket.Socket' to 'Tcp'.
-socket_to_tcp :: Socket.Socket -> IO Tcp
-socket_to_tcp fd = fmap Tcp (Socket.socketToHandle fd Io.ReadWriteMode)
-
--- | Create and initialise Tcp.
-tcp_handle :: (Socket.Socket -> Socket.SockAddr -> IO ()) -> String -> Int -> IO Tcp
-tcp_handle f host port = tcp_socket f (Just host) port >>= socket_to_tcp
+with_tcp u = Control.Exception.bracket u tcp_close
 
 {- | Make a 'Tcp' connection.
 
@@ -83,19 +66,10 @@ tcp_handle f host port = tcp_socket f (Just host) port >>= socket_to_tcp
 > Fd.withTransport t (\fd -> let f = Fd.sendMessage fd in f m1 >> pauseThread 0.25 >> f m2)
 -}
 openTcp :: String -> Int -> IO Tcp
-openTcp = tcp_handle Socket.connect
-
--- | 'Socket.accept' connection at /s/ and run /f/.
-tcp_server_f :: Socket.Socket -> (Tcp -> IO ()) -> IO ()
-tcp_server_f s f = do
-  (fd, _) <- Socket.accept s
-  h <- socket_to_tcp fd
-  f h
+openTcp h = fmap Tcp . Network.tcp_connect h
 
 -- | A trivial 'Tcp' /Osc/ server.
 tcp_server :: Int -> (Tcp -> IO ()) -> IO ()
-tcp_server port f = do
-  s <- tcp_socket Socket.bind Nothing port
-  Socket.listen s 1
-  let repeatM_ = sequence_ . repeat
-  repeatM_ (tcp_server_f s f)
+tcp_server port f =
+  let g h = f (Tcp h)
+  in Network.tcp_server port g

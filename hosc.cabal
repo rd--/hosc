@@ -16,7 +16,8 @@ Build-Type:        Simple
 Data-Files:        README.md
 
 Library
-  Build-Depends:   base >= 4.8 && < 5,
+  Build-Depends:   array,
+                   base >= 4.8 && < 5,
                    binary >= 0.8,
                    blaze-builder >= 0.3,
                    bytestring >= 0.11.0.0,
@@ -29,6 +30,7 @@ Library
   GHC-Options:     -Wall -Wno-x-partial -Wno-incomplete-uni-patterns
   Exposed-modules: Sound.Osc
                    Sound.Osc.Coding.Byte
+                   Sound.Osc.Coding.Byte.Plain
                    Sound.Osc.Coding.Cast
                    Sound.Osc.Coding.Convert
                    Sound.Osc.Coding.Decode.Base
@@ -50,6 +52,7 @@ Library
                    Sound.Osc.Transport.Fd.Tcp
                    Sound.Osc.Transport.Fd.Udp
                    Sound.Osc.Transport.Monad
+                   Sound.Osc.Transport.Network
                    Sound.Osc.Wait
 
 Source-Repository  head

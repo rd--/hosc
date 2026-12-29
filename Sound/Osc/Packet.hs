@@ -1,7 +1,7 @@
 -- | Data types for Osc messages, bundles and packets.
 module Sound.Osc.Packet where
 
-import Sound.Osc.Datum {- hosc -}
+import qualified Sound.Osc.Datum as Datum {- hosc -}
 
 -- * Message
 
@@ -14,24 +14,24 @@ type Address_Pattern = String
 -- | An Osc message, an 'Address_Pattern' and a sequence of 'Datum'.
 data Message = Message
   { messageAddress :: !Address_Pattern
-  , messageDatum :: ![Datum]
+  , messageDatum :: ![Datum.Datum]
   }
   deriving (Ord, Eq, Read, Show)
 
 {- | 'Message' constructor.  It is an 'error' if the 'Address_Pattern'
 doesn't conform to the Osc specification.
 -}
-message :: Address_Pattern -> [Datum] -> Message
+message :: Address_Pattern -> [Datum.Datum] -> Message
 message a xs =
   case a of
     '/' : _ -> Message a xs
     _ -> error "message: ill-formed address pattern"
 
 messageSignature :: Message -> String
-messageSignature = signatureFor . messageDatum
+messageSignature = Datum.signatureFor . messageDatum
 
-messageDescriptor :: Message -> Ascii
-messageDescriptor = descriptor . messageDatum
+messageDescriptor :: Message -> Datum.Ascii
+messageDescriptor = Datum.descriptor . messageDatum
 
 -- * Bundle
 
@@ -40,7 +40,7 @@ The type parameter specifies the element type.
 Ordinarily this is Message, which does not allow recursion.
 -}
 data BundleOf t = Bundle
-  { bundleTime :: !Time
+  { bundleTime :: !Datum.Time
   , bundleMessages :: ![t]
   }
   deriving (Eq, Read, Show)
@@ -52,7 +52,7 @@ instance Eq t => Ord (BundleOf t) where
   compare (Bundle a _) (Bundle b _) = compare a b
 
 -- | 'Bundle' constructor. It is an 'error' if the 'Message' list is empty.
-bundle :: Time -> [t] -> BundleOf t
+bundle :: Datum.Time -> [t] -> BundleOf t
 bundle t xs =
   case xs of
     [] -> error "bundle: empty?"
@@ -69,11 +69,11 @@ data PacketOf t
 type Packet = PacketOf Message
 
 -- | 'Packet_Bundle' of 'bundle'.
-p_bundle :: Time -> [t] -> PacketOf t
+p_bundle :: Datum.Time -> [t] -> PacketOf t
 p_bundle t = Packet_Bundle . bundle t
 
 -- | 'Packet_Message' of 'message'.
-p_message :: Address_Pattern -> [Datum] -> PacketOf t
+p_message :: Address_Pattern -> [Datum.Datum] -> PacketOf t
 p_message a = Packet_Message . message a
 
 {- | Constant indicating a bundle to be executed immediately.
@@ -82,11 +82,11 @@ It has the Ntp64 representation of @1@.
 >>> immediately == (1 / (2 ^ 32))
 True
 -}
-immediately :: Time
+immediately :: Datum.Time
 immediately = 1 / 2 ^ (32 :: Int)
 
 -- | The 'Time' of 'Packet', if the 'Packet' is a 'Message' this is 'immediately'.
-packetTime :: PacketOf t -> Time
+packetTime :: PacketOf t -> Datum.Time
 packetTime = at_packet (const immediately) bundleTime
 
 -- | Retrieve the set of 'Message's from a 'Packet'.

@@ -34,6 +34,6 @@ Please see the [history](http://rohandrape.net/?t=hosc&q=history) for details
 
 ```
 $ make doctest
-Examples: 110  Tried: 110  Errors: 0  Failures: 0
+Examples: 122  Tried: 122  Errors: 0  Failures: 0
 $
 ```
