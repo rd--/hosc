@@ -113,7 +113,7 @@ get_packet =
 {- | Decode an Osc 'Message' from a lazy ByteString.
 
 >>> let b = ByteString.Lazy.pack [47,103,95,102,114,101,101,0,44,105,0,0,0,0,0,0]
->>> decodeMessage b == Message "/g_free" [Int32 0]
+>>> decodeMessage b == Packet.Message "/g_free" [Datum.Int32 0]
 True
 -}
 decodeMessage :: ByteString.Lazy.ByteString -> Packet.Message
@@ -133,7 +133,7 @@ runDecoder f p =
 {- | Decode an Osc packet from a lazy ByteString.
 
 >>> let b = ByteString.Lazy.pack [47,103,95,102,114,101,101,0,44,105,0,0,0,0,0,0]
->>> decodePacket b == Packet_Message (Message "/g_free" [Int32 0])
+>>> decodePacket b == Packet.Packet_Message (Packet.Message "/g_free" [Datum.Int32 0])
 True
 -}
 decodePacket :: ByteString.Lazy.ByteString -> Packet.PacketOf Packet.Message

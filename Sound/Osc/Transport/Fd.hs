@@ -57,17 +57,17 @@ recvMessages = fmap packetMessages . recvPacket
 
 -- * Wait
 
-{- | Wait for a 'Packet' where the supplied predicate is 'True',
+{- | Wait until a 'Packet' arrives for which the supplied predicate answers 'True',
 discarding intervening packets.
 -}
 waitUntil :: (Transport t) => t -> (PacketOf Message -> Bool) -> IO (PacketOf Message)
-waitUntil t f = Wait.untilPredicate f (recvPacket t)
+waitUntil t f = Wait.whileFalse f (recvPacket t)
 
-{- | Wait for a 'Packet' where the supplied function does not give
-'Nothing', discarding intervening packets.
+{- | Wait until a 'Packet' arrives where the supplied function does not answer 'Nothing',
+discarding intervening packets.
 -}
 waitFor :: (Transport t) => t -> (PacketOf Message -> Maybe a) -> IO a
-waitFor t f = Wait.untilMaybe f (recvPacket t)
+waitFor t f = Wait.whileNothing f (recvPacket t)
 
 -- | 'waitUntil' 'packet_is_immediate'.
 waitImmediate :: Transport t => t -> IO (PacketOf Message)
