@@ -4,7 +4,7 @@ module Sound.Osc.Wait where
 -- | Repeat action until predicate /f/ is 'True' when applied to result.
 untilPredicate :: Monad m => (a -> Bool) -> m a -> m a
 untilPredicate f act =
-  let g p = if f p then recur else return p
+  let g p = if f p then return p else recur
       recur = act >>= g
   in recur
 
